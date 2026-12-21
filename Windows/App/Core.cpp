@@ -4,6 +4,7 @@
 #include "Prefs.h"
 #include "Engine.h"
 #include <psapi.h>
+#include <tlhelp32.h>
 #include <mmsystem.h>
 #include "resource.h"
 #include <vector>
@@ -200,14 +201,106 @@ static void TLContext(int to) { TLEndWord("context"); TLCount("context"); TLWrit
 // ---- Front app / smart switch -----------------------------------------------------------
 std::wstring frontAppName() { return _frontApp; }
 
-static void queryFrontMostApp() {
+/// The exe name of a process. Games behind anti-cheat (Easy Anti-Cheat, BattlEye, Vanguard...) can't be opened even
+/// to read their path: then the name comes from the process list, so each game still has its own memory instead of
+/// all of them sharing "UnknownApp" (D66).
+static std::wstring exeNameOfPid(DWORD pid) {
+    std::wstring name;
+    if (HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid)) {
+        wchar_t path[MAX_PATH] = {0}; DWORD n = MAX_PATH;
+        if (QueryFullProcessImageNameW(p, 0, path, &n)) { std::wstring s(path); size_t i = s.find_last_of(L'\\'); name = i == std::wstring::npos ? s : s.substr(i + 1); }
+        CloseHandle(p);
+    }
+    if (name.empty() && pid) {
+        HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if (snap != INVALID_HANDLE_VALUE) {
+            PROCESSENTRY32W pe = {}; pe.dwSize = sizeof(pe);
+            for (BOOL ok = Process32FirstW(snap, &pe); ok; ok = Process32NextW(snap, &pe)) if (pe.th32ProcessID == pid) { name = pe.szExeFile; break; }
+            CloseHandle(snap);
+        }
+    }
+    return name;
+}
+
+/// Store apps and games show their window from ApplicationFrameHost.exe; the app itself is the process that owns the
+/// CoreWindow inside it. Without this every Store app and game shares one memory.
+struct UwpFind { DWORD host; DWORD pid; };
+static BOOL CALLBACK findUwpChild(HWND c, LPARAM lp) {
+    UwpFind* f = (UwpFind*)lp; DWORD pid = 0; GetWindowThreadProcessId(c, &pid);
+    if (pid && pid != f->host) { f->pid = pid; return FALSE; }
+    return TRUE;
+}
+
+static HWND _frontWindow = nullptr;
+static bool _frontElevated = false;      // the app in front runs as administrator and we don't: our hook gets none of its keys
+static bool _gameInFront = false;        // a game (a window filling its screen) is in front: see frontIsGame()
+static ULONGLONG _gameCheckedAt = 0;
+
+/// True when the process runs elevated. An elevated token can't be read from a normal process (access denied): that is
+/// an answer too, since every non-elevated process of ours can be read. Only when the handle itself works (its path
+/// reads): anti-cheat strips the rights of handles to its game, and that denial says nothing about elevation.
+static bool processElevated(DWORD pid) {
+    HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid); if (!p) return false;
+    bool elevated = false; HANDLE t = nullptr;
+    if (OpenProcessToken(p, TOKEN_QUERY, &t)) {
+        TOKEN_ELEVATION te = {}; DWORD n = 0;
+        if (GetTokenInformation(t, TokenElevation, &te, sizeof(te), &n)) elevated = te.TokenIsElevated != 0;
+        CloseHandle(t);
+    } else if (GetLastError() == ERROR_ACCESS_DENIED) {
+        wchar_t path[MAX_PATH]; DWORD n = MAX_PATH;
+        elevated = QueryFullProcessImageNameW(p, 0, path, &n) != 0;
+    }
+    CloseHandle(p);
+    return elevated;
+}
+static bool selfElevated() {
+    static int v = -1;
+    if (v < 0) v = processElevated(GetCurrentProcessId()) ? 1 : 0;
+    return v == 1;
+}
+
+/// A game: the window in front covers its whole screen (exclusive or borderless fullscreen), and it is not a maximized
+/// window, the desktop, or a browser (F11, a video). Its keys are mostly not words (WASD, 1-9, Space...).
+static bool windowFillsScreen(HWND w) {
+    if (!w || !IsWindowVisible(w) || IsZoomed(w) || IsIconic(w)) return false;
+    wchar_t cls[64] = {0}; GetClassNameW(w, cls, 64);
+    if (!wcscmp(cls, L"Progman") || !wcscmp(cls, L"WorkerW") || !wcscmp(cls, L"Shell_TrayWnd")) return false;
+    RECT r; if (!GetWindowRect(w, &r)) return false;
+    MONITORINFO mi = {}; mi.cbSize = sizeof(mi);
+    if (!GetMonitorInfoW(MonitorFromWindow(w, MONITOR_DEFAULTTONEAREST), &mi)) return false;
+    return r.left <= mi.rcMonitor.left && r.top <= mi.rcMonitor.top && r.right >= mi.rcMonitor.right && r.bottom >= mi.rcMonitor.bottom;
+}
+/// Checked again at most once a second: a game often goes fullscreen a moment after its window comes to the front.
+static bool frontIsGame() {
+    ULONGLONG now = GetTickCount64();
+    if (now - _gameCheckedAt >= 1000) {
+        _gameCheckedAt = now;
+        HWND w = GetForegroundWindow();
+        _gameInFront = w && w == _frontWindow && !site::isBrowser(_frontApp) && windowFillsScreen(w) &&
+                       prefs::getInt(L"AutoSwitchInGames", 0) == 0;
+    }
+    return _gameInFront;
+}
+
+static std::function<void(const std::wstring&)> _elevatedHandler;
+void setElevatedAppHandler(std::function<void(const std::wstring&)> f) { _elevatedHandler = f; }
+
+/// Returns false (and changes nothing) when there is no window in front: while Windows switches windows or a game
+/// changes display mode the foreground is briefly nobody, and that moment must not count as an app of its own.
+static bool queryFrontMostApp() {
     HWND w = GetForegroundWindow(); DWORD pid = 0; GetWindowThreadProcessId(w, &pid);
-    if (pid == GetCurrentProcessId()) return;   // our own windows: keep the app being typed in
-    HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
-    wchar_t path[MAX_PATH] = {0}; DWORD n = MAX_PATH;
-    std::wstring name = L"UnknownApp";
-    if (p) { if (QueryFullProcessImageNameW(p, 0, path, &n)) { std::wstring s(path); size_t i = s.find_last_of(L'\\'); name = i == std::wstring::npos ? s : s.substr(i + 1); } CloseHandle(p); }
-    _frontApp = name;
+    if (!w || !pid) return false;
+    if (pid == GetCurrentProcessId()) return false;   // our own windows: keep the app being typed in
+    std::wstring name = exeNameOfPid(pid);
+    if (_wcsicmp(name.c_str(), L"ApplicationFrameHost.exe") == 0) {
+        UwpFind f = {pid, 0}; EnumChildWindows(w, findUwpChild, (LPARAM)&f);
+        if (f.pid) { std::wstring app = exeNameOfPid(f.pid); if (!app.empty()) { name = app; pid = f.pid; } }
+    }
+    _frontApp = name.empty() ? L"UnknownApp" : name;
+    _frontWindow = w;
+    _frontElevated = !selfElevated() && processElevated(pid);
+    _gameCheckedAt = 0; _gameInFront = false;
+    return true;
 }
 
 static std::string SmartSwitchContextKey() {
@@ -231,7 +324,10 @@ static void ApplySmartSwitch() {
     }
 }
 void onForegroundChanged() {
-    queryFrontMostApp();
+    if (!queryFrontMostApp()) return;
+    // an app run as administrator (many games and their launchers): Windows doesn't pass its keys to a program that
+    // isn't, so neither the hotkey nor Telex works there and its memory can't be set. main.cpp says so once per app (D66).
+    if (_frontElevated && _elevatedHandler) _elevatedHandler(_frontApp);
     _siteHost.clear();
     ResetEnglishWord(true); _autoFixUndo.active = false;
     TLEndWord("app"); _tlApp = _frontApp;
@@ -570,15 +666,20 @@ static LRESULT CALLBACK keyboardHook(int nCode, WPARAM wParam, LPARAM lParam) {
     TLNoteKey(_keycode, _flag);
 
     updateOtherInputLanguage();   // every key: Win+Space can switch to a Japanese/Chinese IME in the same window
+    // a game in front: its keys are moves, not words ("ww", "ss", "dd"...), so they don't switch the language, and the
+    // language remembered for the game stays as chosen with the hotkey (D66). Telex still types in its chat.
+    bool game = frontIsGame();
     if (vLanguage == 0) {
-        if (vAutoSwitchByTyping && HandleEnglishKeyForAutoSwitch()) return 1;
+        if (vAutoSwitchByTyping && !game && HandleEnglishKeyForAutoSwitch()) return 1;
         return CallNextHookEx(_kbHook, nCode, wParam, lParam);
     }
     if (vOtherLanguage && _otherInputLanguage) return CallNextHookEx(_kbHook, nCode, wParam, lParam);
 
     vAutoSwitchRequest = -1;
+    int autoSwitch = vAutoSwitchByTyping; if (game) vAutoSwitchByTyping = 0;   // the engine reads it: same fixes, no switch
     vKeyHandleEvent(vKeyEvent::Keyboard, vKeyEventState::KeyDown, _keycode,
                     (_flag & F_SHIFT) ? 1 : ((_flag & F_CAPS) ? 2 : 0), OTHER_CONTROL_KEY);
+    vAutoSwitchByTyping = autoSwitch;
     if (pData->code == vDoNothing) return CallNextHookEx(_kbHook, nCode, wParam, lParam);
     if (pData->code == vWillProcess || pData->code == vRestore || pData->code == vRestoreAndStartNewSession) {
         bool autoSwitchAtBreak = vAutoSwitchRequest == 0 && !IsLetterKey(_keycode);
