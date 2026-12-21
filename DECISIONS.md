@@ -5,6 +5,18 @@ Each entry records what was asked, what was decided, and its status. Newest firs
 
 Status values: **Shipped** (in a build Tony has), **Agreed** (decided, not built yet), **Rejected**.
 
+## 66. More Vietnamese words come back right after an English word
+
+**Status:** Built 2026-12-21. Hieu, still on 1.0.3: "rất nhiều lúc sau khi viết tiếng anh xong thì không tự động chuyển thành tiếng việt sau từ đó". 1.0.3 doesn't have D65 yet (PR #6 not merged).
+
+**Cause.** Typing the 2,000 most common marked Vietnamese syllables in English mode right after an English word ("deploy sex"), 3.5% of them (by how often they are used) stayed as typed. The biggest one by far was sẽ (sex): D65's bar (25 points) was just above it. Same for tên (teen), cơ (cow), lẽ (lex), bản (barn), hồ (hoof), lũ (lux), mãi, nổ, mơ, sơ, dám.
+
+**Decided.** D65's bar goes from 25 to 15 points (about 30x more common as Vietnamese). Real ties still stay English after an English word: car, its, been, queen, own, six, theme.
+
+**Measured.** After an English word in English mode: 3.5% → 1.5% of Vietnamese words stay as typed (the same as with no English word before). In a line that already has Vietnamese it was 0.4% already. Chat and chat with typos unchanged; synthetic manual switches 110 → 110, wrong words 12 → 14 (+ "landlord sẽ", − "taxis" → "tái", "mats" → "mát" in English-only lines). Realistic typing: nothing broken.
+
+**Locked by:** rules D66 (4 cases).
+
 ## 65. Clearly Vietnamese words come back after English words
 
 **Status:** Built 2026-11-11. Hieu, on 1.0.3: "sau khi viết 1 từ tiếng anh, thì từ phía sau không tự chuyển sang tiếng việt".

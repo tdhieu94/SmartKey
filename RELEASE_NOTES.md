@@ -1,1 +1,2 @@
 - Sau một câu mở đầu bằng tiếng Anh, các từ tiếng Việt hay dùng như có, nó, tốt, rõ (gõ cos, nos, toots, rox) tự chuyển về tiếng Việt, không cần bấm chuyển: "RDS instance type cos" → "RDS instance type có"
+- Thêm nhiều từ tiếng Việt tự về ngay sau một từ tiếng Anh, nhất là sẽ, tên, cơ, lẽ (gõ sex, teen, cow, lex): "merge code sex baos anh" → "merge code sẽ báo anh"
