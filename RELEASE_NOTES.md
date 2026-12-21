@@ -1,3 +1,2 @@
-- Ghi nhớ ngôn ngữ theo ứng dụng hoạt động khi chơi game (Windows): phím di chuyển trong game (WASD, ww, ss...) không còn tự chuyển ngôn ngữ và ghi đè ngôn ngữ đã nhớ cho game; chat trong game vẫn gõ Telex bình thường
-- Mỗi game có anti-cheat (Easy Anti-Cheat, BattlEye, Vanguard...) và mỗi game/ứng dụng Store được nhớ riêng, không còn dùng chung một ô nhớ
-- Game chạy với quyền quản trị: SmartKey báo ở khay hệ thống rằng cần mở SmartKey bằng "Run as administrator" thì mới gõ được trong game đó
+- Sau một câu mở đầu bằng tiếng Anh, các từ tiếng Việt hay dùng như có, nó, tốt, rõ (gõ cos, nos, toots, rox) tự chuyển về tiếng Việt, không cần bấm chuyển: "RDS instance type cos" → "RDS instance type có"
+- Thêm nhiều từ tiếng Việt tự về ngay sau một từ tiếng Anh, nhất là sẽ, tên, cơ, lẽ (gõ sex, teen, cow, lex): "merge code sex baos anh" → "merge code sẽ báo anh"

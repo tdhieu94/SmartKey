@@ -5,6 +5,18 @@ Each entry records what was asked, what was decided, and its status. Newest firs
 
 Status values: **Shipped** (in a build Tony has), **Agreed** (decided, not built yet), **Rejected**.
 
+## 67. More Vietnamese words come back right after an English word
+
+**Status:** Built 2026-12-21. Hieu, still on 1.0.3: "rất nhiều lúc sau khi viết tiếng anh xong thì không tự động chuyển thành tiếng việt sau từ đó". 1.0.3 doesn't have D65 yet (PR #6 not merged).
+
+**Cause.** Typing the 2,000 most common marked Vietnamese syllables in English mode right after an English word ("deploy sex"), 3.5% of them (by how often they are used) stayed as typed. The biggest one by far was sẽ (sex): D65's bar (25 points) was just above it. Same for tên (teen), cơ (cow), lẽ (lex), bản (barn), hồ (hoof), lũ (lux), mãi, nổ, mơ, sơ, dám.
+
+**Decided.** D65's bar goes from 25 to 15 points (about 30x more common as Vietnamese). Real ties still stay English after an English word: car, its, been, queen, own, six, theme.
+
+**Measured.** After an English word in English mode: 3.5% → 1.5% of Vietnamese words stay as typed (the same as with no English word before). In a line that already has Vietnamese it was 0.4% already. Chat and chat with typos unchanged; synthetic manual switches 110 → 110, wrong words 12 → 14 (+ "landlord sẽ", − "taxis" → "tái", "mats" → "mát" in English-only lines). Realistic typing: nothing broken.
+
+**Locked by:** rules D67 (4 cases).
+
 ## 66. Per-app memory works in games (Windows)
 
 **Status:** Built 2026-12-21. Asked by Hieu: "việc ghi nhớ ứng dụng hầu như không hoạt động trong khi tôi chơi game".
@@ -22,6 +34,18 @@ Status values: **Shipped** (in a build Tony has), **Agreed** (decided, not built
 - An app run as administrator while SmartKey isn't: a tray balloon (not a dialog, which would pull a fullscreen game out) says to run SmartKey as administrator. Once per app per run.
 
 **Not done.** A setting to always start SmartKey as administrator (a scheduled task at logon); wait for Hieu to say whether his games run elevated.
+
+## 65. Clearly Vietnamese words come back after English words
+
+**Status:** Built 2026-11-11. Hieu, on 1.0.3: "sau khi viết 1 từ tiếng anh, thì từ phía sau không tự chuyển sang tiếng việt".
+
+**Cause.** D64 only covers lines that already have Vietnamese. A line that starts in English ("RDS instance type cos", "Database connection pool cos") is in English mode, and D22 kept every word that is also English right after an English word, even ones like cos, nos, toots, rox that people type far more often as có, nó, tốt, rõ.
+
+**Decided.** D22 applies only to real ties: when the Vietnamese reading scores 25+ points (about 300x) above the English one, the word converts in English mode even right after an English word (`AS_CLEAR_OVERRIDES_D22`). "the theme", "of rust", "car", "its", "as" still stay English.
+
+**Measured.** Manual switches: chat 52 → 43, chat with typos 64 → 55, synthetic 115 → 110 (wrong words 11 → 12: "exhausting af" → "à"). Realistic typing: nothing broken.
+
+**Locked by:** rules D65 (3 cases); D22 "video call cos" now gives có.
 
 ## 64. One English word doesn't leave Vietnamese mode
 
