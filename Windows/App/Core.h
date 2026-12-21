@@ -18,6 +18,9 @@ void reloadSettings();              // after a setting changed in the registry
 void onForegroundChanged();         // called by the foreground WinEvent hook
 void onSiteChanged(const std::wstring& host);   // per-site memory (Phase 3)
 std::wstring frontAppName();
+/// Called on the UI thread when an app running as administrator comes to the front while SmartKey isn't: Windows
+/// keeps that app's keys from SmartKey's hook (D66). The argument is its exe name.
+void setElevatedAppHandler(std::function<void(const std::wstring&)> f);
 
 /// Called on the UI thread whenever the language changes (menu icon, settings window).
 void setLanguageObserver(std::function<void(int)> f);

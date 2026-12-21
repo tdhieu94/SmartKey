@@ -1,2 +1,3 @@
-- Gõ một từ tiếng Anh giữa câu tiếng Việt không còn làm SmartKey chuyển hẳn sang tiếng Anh: từ tiếng Việt tiếp theo có dấu ngay, không cần bấm chuyển (mình test cos bug → mình test có bug)
-- Chỉ khi gõ liền hai từ tiếng Anh, hoặc câu chưa có từ tiếng Việt nào, SmartKey mới chuyển sang tiếng Anh như trước
+- Ghi nhớ ngôn ngữ theo ứng dụng hoạt động khi chơi game (Windows): phím di chuyển trong game (WASD, ww, ss...) không còn tự chuyển ngôn ngữ và ghi đè ngôn ngữ đã nhớ cho game; chat trong game vẫn gõ Telex bình thường
+- Mỗi game có anti-cheat (Easy Anti-Cheat, BattlEye, Vanguard...) và mỗi game/ứng dụng Store được nhớ riêng, không còn dùng chung một ô nhớ
+- Game chạy với quyền quản trị: SmartKey báo ở khay hệ thống rằng cần mở SmartKey bằng "Run as administrator" thì mới gõ được trong game đó
