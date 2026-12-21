@@ -89,6 +89,21 @@ static void updateTray(int lang) {
     wcscpy_s(_nid.szTip, lang ? L"SmartKey – Tiếng Việt" : L"SmartKey – English");
     Shell_NotifyIconW(NIM_MODIFY, &_nid);
 }
+/// An app run as administrator is in front (many games, or their launchers or anti-cheat): Windows doesn't pass its
+/// keys to SmartKey, so Telex, the hotkey and the per-app memory can't work there (D66). A tray balloon, not a dialog:
+/// a dialog would pull a fullscreen game out of its screen. Once per app per run.
+static void warnElevatedApp(const std::wstring& exe) {
+    static std::set<std::wstring> warned;
+    std::wstring key = exe; for (auto& c : key) c = (wchar_t)towlower(c);
+    if (!warned.insert(key).second) return;
+    NOTIFYICONDATAW n = _nid;
+    n.uFlags = NIF_INFO; n.dwInfoFlags = NIIF_WARNING;
+    wcsncpy_s(n.szInfoTitle, L"SmartKey không gõ được trong ứng dụng này", _TRUNCATE);
+    std::wstring t = exe + L" chạy với quyền quản trị nên Windows không chuyển phím gõ cho SmartKey: không gõ dấu, không chuyển ngôn ngữ, "
+                     L"không ghi nhớ được. Thoát SmartKey rồi mở lại bằng chuột phải → Run as administrator.";
+    wcsncpy_s(n.szInfo, t.c_str(), _TRUNCATE);
+    Shell_NotifyIconW(NIM_MODIFY, &n);
+}
 static void toggle(const wchar_t* key, int fallback) { vikey::prefs::setInt(key, !vikey::prefs::getInt(key, fallback)); vikey::core::reloadSettings(); }
 static std::wstring hotkeyLabel() {
     int hk = vikey::prefs::getInt(L"SwitchKeyStatus", 0); if (!hk) hk = 0x7A000206;
@@ -175,6 +190,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     _nid.cbSize = sizeof(_nid); _nid.hWnd = _hwnd; _nid.uID = 1; _nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP; _nid.uCallbackMessage = WM_TRAY; _nid.hIcon = _iconV;
     wcscpy_s(_nid.szTip, L"SmartKey");
     Shell_NotifyIconW(NIM_ADD, &_nid);
+    vikey::core::setElevatedAppHandler(warnElevatedApp);
     vikey::core::setLanguageObserver([](int lang) { updateTray(lang); vikey::ui::languageChanged(lang); });
     if (!vikey::core::start()) { MessageBoxW(nullptr, L"Không cài được bộ bắt phím (SetWindowsHookEx).", L"SmartKey", MB_ICONERROR); return 1; }
     updateTray(vikey::core::language());

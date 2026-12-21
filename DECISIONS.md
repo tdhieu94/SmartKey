@@ -17,6 +17,24 @@ Status values: **Shipped** (in a build Tony has), **Agreed** (decided, not built
 
 **Locked by:** rules D67 (4 cases).
 
+## 66. Per-app memory works in games (Windows)
+
+**Status:** Built 2026-12-21. Asked by Hieu: "việc ghi nhớ ứng dụng hầu như không hoạt động trong khi tôi chơi game".
+
+**Causes found in the Windows code.**
+- Auto switch by typing writes to the per-app memory (D5, "behaves like the hotkey"). In a game the keys are moves, not words: "ww", "ss", "dd" end as a doubled key, a run of letters ends as a word, and each such switch overwrote the language remembered for the game.
+- A game behind anti-cheat (Easy Anti-Cheat, BattlEye, Vanguard) can't be opened to read its path, so it was "UnknownApp", one memory shared by every such game.
+- Store and Game Pass games show their window from ApplicationFrameHost.exe: all of them, and every Store app, shared one memory.
+- While Windows switches windows, or a game changes display mode, the foreground is briefly no window: that counted as "UnknownApp" and loaded its language.
+- A game run as administrator: Windows gives its keys to no hook of a program that isn't. Telex, the hotkey and the memory can't work there at all.
+
+**Decided.**
+- A game is a window that covers its whole screen (exclusive or borderless fullscreen), not maximized, not the desktop, not a browser; checked at most once a second. While one is in front, auto switch by typing is off: the language stays what the hotkey (or the memory) set. Telex and the D60 fixes still work in its chat. Hidden setting `AutoSwitchInGames` (0) turns this off.
+- The app's name falls back to the process list when the process can't be opened; a Store app is the process of the CoreWindow inside ApplicationFrameHost; no window in front changes nothing.
+- An app run as administrator while SmartKey isn't: a tray balloon (not a dialog, which would pull a fullscreen game out) says to run SmartKey as administrator. Once per app per run.
+
+**Not done.** A setting to always start SmartKey as administrator (a scheduled task at logon); wait for Hieu to say whether his games run elevated.
+
 ## 65. Clearly Vietnamese words come back after English words
 
 **Status:** Built 2026-11-11. Hieu, on 1.0.3: "sau khi viết 1 từ tiếng anh, thì từ phía sau không tự chuyển sang tiếng việt".
