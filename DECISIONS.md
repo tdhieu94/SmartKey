@@ -5,7 +5,7 @@ Each entry records what was asked, what was decided, and its status. Newest firs
 
 Status values: **Shipped** (in a build Tony has), **Agreed** (decided, not built yet), **Rejected**.
 
-## 66. More Vietnamese words come back right after an English word
+## 67. More Vietnamese words come back right after an English word
 
 **Status:** Built 2026-12-21. Hieu, still on 1.0.3: "rất nhiều lúc sau khi viết tiếng anh xong thì không tự động chuyển thành tiếng việt sau từ đó". 1.0.3 doesn't have D65 yet (PR #6 not merged).
 
@@ -15,7 +15,7 @@ Status values: **Shipped** (in a build Tony has), **Agreed** (decided, not built
 
 **Measured.** After an English word in English mode: 3.5% → 1.5% of Vietnamese words stay as typed (the same as with no English word before). In a line that already has Vietnamese it was 0.4% already. Chat and chat with typos unchanged; synthetic manual switches 110 → 110, wrong words 12 → 14 (+ "landlord sẽ", − "taxis" → "tái", "mats" → "mát" in English-only lines). Realistic typing: nothing broken.
 
-**Locked by:** rules D66 (4 cases).
+**Locked by:** rules D67 (4 cases).
 
 ## 65. Clearly Vietnamese words come back after English words
 

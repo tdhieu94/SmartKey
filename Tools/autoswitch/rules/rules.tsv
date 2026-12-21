@@ -185,7 +185,7 @@ D64	1	this makes 	this makes 	0	a line with no sure Vietnamese word yet: the fir
 D65	0	RDS instance type cos 	RDS instance type có 	1	in English mode a word far more common as Vietnamese converts even right after English words (Hieu)
 D65	0	booking system nos chajy 	booking system nó chạy 	1	same for nos -> nó
 D65	0	the theme of rust 	the theme of rust 	0	a real tie (theme) still stays English after English words (D22)
-D66	0	merge code sex baos anh 	merge code sẽ báo anh 	1	sẽ (sex) converts right after English words in English mode (Hieu, 1.0.3)
-D66	0	check teen file 	check tên file 	1	same for tên (teen)
-D66	0	parse cow banr 	parse cơ bản 	1	same for cơ (cow)
-D66	0	see the queen 	see the queen 	0	a closer tie (queen/quên) still stays English after English words (D22)
+D67	0	merge code sex baos anh 	merge code sẽ báo anh 	1	sẽ (sex) converts right after English words in English mode (Hieu, 1.0.3)
+D67	0	check teen file 	check tên file 	1	same for tên (teen)
+D67	0	parse cow banr 	parse cơ bản 	1	same for cơ (cow)
+D67	0	see the queen 	see the queen 	0	a closer tie (queen/quên) still stays English after English words (D22)
